@@ -19,7 +19,14 @@
         - "{{ project_dir }}/scripts"
         - "{{ project_dir }}/config"
         - "{{ project_dir }}/systemd"
-        - "{{ backup_dir }}"
+
+    - name: Create backup directory readable by docker group
+      ansible.builtin.file:
+        path: "{{ backup_dir }}"
+        state: directory
+        owner: root
+        group: docker
+        mode: "0750"
 
     - name: Copy compose, config and scripts
       ansible.builtin.copy:

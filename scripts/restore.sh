@@ -46,7 +46,7 @@ EXPECTED_HASH="${data_hash:?missing data_hash in meta}"
 
 query() {
   local db="$1" sql="$2"
-  docker exec -e PGPASSWORD="$DB_PASSWORD" -T "$DB_CONTAINER" \
+  docker exec -T -e PGPASSWORD="$DB_PASSWORD" "$DB_CONTAINER" \
     psql -h 127.0.0.1 -U "$DB_USER" -d "$db" \
     -v ON_ERROR_STOP=1 -tAc "$sql"
 }
@@ -56,7 +56,7 @@ CLEANUP_DB=1
 
 cleanup() {
   if [[ "$CLEANUP_DB" == "1" ]]; then
-    docker exec -e PGPASSWORD="$DB_PASSWORD" -T "$DB_CONTAINER" \
+    docker exec -T -e PGPASSWORD="$DB_PASSWORD" "$DB_CONTAINER" \
       psql -h 127.0.0.1 -U "$DB_USER" -d postgres -v ON_ERROR_STOP=1 \
       -c "DROP DATABASE IF EXISTS \"$VERIFY_DB\" WITH (FORCE);" \
       >/dev/null 2>&1 || true
@@ -65,13 +65,13 @@ cleanup() {
 trap cleanup EXIT
 
 log "creating verification database $VERIFY_DB"
-docker exec -e PGPASSWORD="$DB_PASSWORD" -T "$DB_CONTAINER" \
+docker exec -T -e PGPASSWORD="$DB_PASSWORD" "$DB_CONTAINER" \
   psql -h 127.0.0.1 -U "$DB_USER" -d postgres -v ON_ERROR_STOP=1 \
   -c "CREATE DATABASE \"$VERIFY_DB\" OWNER \"$DB_USER\";" >/dev/null \
   || die "cannot create verification database"
 
 log "restoring archive into verification database"
-if ! docker exec -e PGPASSWORD="$DB_PASSWORD" -i "$DB_CONTAINER" \
+if ! docker exec -i -e PGPASSWORD="$DB_PASSWORD" "$DB_CONTAINER" \
   pg_restore -h 127.0.0.1 -U "$DB_USER" -d "$VERIFY_DB" \
   --no-owner --no-privileges --exit-on-error --single-transaction \
   < "$BACKUP_FILE"; then
@@ -91,7 +91,7 @@ ACTUAL_HASH="$(query "$VERIFY_DB" "SELECT md5(coalesce(string_agg(md5(id::text |
 log "verification passed: rows=$ACTUAL_ROWS hash=$ACTUAL_HASH"
 
 log "restoring into target database $TARGET_DB"
-if ! docker exec -e PGPASSWORD="$DB_PASSWORD" -i "$DB_CONTAINER" \
+if ! docker exec -i -e PGPASSWORD="$DB_PASSWORD" "$DB_CONTAINER" \
   pg_restore -h 127.0.0.1 -U "$DB_USER" -d "$TARGET_DB" \
   --clean --if-exists --no-owner --no-privileges \
   --exit-on-error --single-transaction \
