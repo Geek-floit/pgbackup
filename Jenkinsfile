@@ -31,19 +31,18 @@ pipeline {
                 checkout scm
             }
         }
-
         stage('Prepare workspace') {
             steps {
                 sh '''
                     set -eu
                     sudo mkdir -p "$PROJECT_DIR" "$BACKUP_DIR"
-                    sudo cp docker-compose.yml "$PROJECT_DIR/docker-compose.yml"
-                    sudo cp init.sql           "$PROJECT_DIR/init.sql"
+                    sudo cp "$WORKSPACE/docker-compose.yml" "$PROJECT_DIR/docker-compose.yml"
+                    sudo cp "$WORKSPACE/init.sql"           "$PROJECT_DIR/init.sql"
                     sudo mkdir -p "$PROJECT_DIR/config" "$PROJECT_DIR/scripts"
-                    sudo cp config/config.env  "$PROJECT_DIR/config/config.env"
-                    sudo cp scripts/backup.sh  "$PROJECT_DIR/scripts/backup.sh"
-                    sudo cp scripts/restore.sh "$PROJECT_DIR/scripts/restore.sh"
-                    sudo chmod +x "$PROJECT_DIR/scripts/"*.sh
+                    sudo cp "$WORKSPACE/config/config.env"  "$PROJECT_DIR/config/config.env"
+                    sudo cp "$WORKSPACE/scripts/backup.sh"  "$PROJECT_DIR/scripts/backup.sh"
+                    sudo cp "$WORKSPACE/scripts/restore.sh" "$PROJECT_DIR/scripts/restore.sh"
+                    sudo chmod +x "$PROJECT_DIR/scripts/backup.sh" "$PROJECT_DIR/scripts/restore.sh"
                 '''
             }
         }
