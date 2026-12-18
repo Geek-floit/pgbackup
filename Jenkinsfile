@@ -35,6 +35,7 @@ pipeline {
         stage('Prepare workspace') {
             steps {
                 sh '''
+		    #!/usr/bin/env bash
                     set -euo pipefail
                     sudo mkdir -p "$PROJECT_DIR" "$BACKUP_DIR"
                     sudo cp docker-compose.yml "$PROJECT_DIR/docker-compose.yml"
@@ -51,6 +52,7 @@ pipeline {
         stage('Ensure PostgreSQL is up') {
             steps {
                 sh '''
+		    #!/usr/bin/env bash
                     set -euo pipefail
                     cd "$PROJECT_DIR"
                     sudo docker compose up -d
@@ -71,12 +73,14 @@ pipeline {
                 script {
                     if (params.ACTION == 'backup') {
                         sh '''
+			    #!/usr/bin/env bash
                             set -euo pipefail
                             sudo "$PROJECT_DIR/scripts/backup.sh"
                             ls -lh "$BACKUP_DIR"
                         '''
                     } else if (params.ACTION == 'restore-latest') {
                         sh '''
+			    #!/usr/bin/env bash
                             set -euo pipefail
                             DUMP="$(ls -1t "$BACKUP_DIR"/appdb_*.dump | head -n1)"
                             echo "Restoring: $DUMP"
@@ -86,6 +90,7 @@ pipeline {
                         '''
                     } else if (params.ACTION == 'restore-selected') {
                         sh '''
+			    #!/usr/bin/env bash
                             set -euo pipefail
                             DUMP="${BACKUP_FILE:-$(ls -1t "$BACKUP_DIR"/appdb_*.dump | head -n1)}"
                             echo "Restoring: $DUMP"
@@ -95,6 +100,7 @@ pipeline {
                         '''
                     } else if (params.ACTION == 'verify-backup') {
                         sh '''
+			    #!/usr/bin/env bash
                             set -euo pipefail
                             DUMP="$(ls -1t "$BACKUP_DIR"/appdb_*.dump | head -n1)"
                             echo "Verifying archive: $DUMP"
@@ -113,6 +119,7 @@ pipeline {
         stage('Show recent backups') {
             steps {
                 sh '''
+		    #!/usr/bin/env bash
                     echo "=== Backups in $BACKUP_DIR ==="
                     ls -1t "$BACKUP_DIR"/appdb_*.dump 2>/dev/null | head -n 10 || true
                     echo "=== Latest meta ==="
