@@ -97,7 +97,7 @@ pipeline {
                             set -eu
                             DUMP="$(ls -1t "$BACKUP_DIR"/appdb_*.dump | head -n1)"
                             echo "Verifying archive: $DUMP"
-                            (cd "$BACKUP_DIR" && sha256sum -c "$(basename "$DUMP").sha256")
+                            (cd "$BACKUP_DIR" && sudo sha256sum -c "$(basename "$DUMP").sha256")
                             sudo docker exec -i pgbackup-db pg_restore --list < "$DUMP" >/dev/null
                             sudo cat "${DUMP%.dump}.meta"
                             echo "Archive verified OK"
