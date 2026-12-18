@@ -27,7 +27,7 @@ cleanup() { rm -f "$TMP"; }
 trap cleanup EXIT
 
 log "pg_dump: $DB_NAME -> $DUMP"
-if ! docker exec -T -e PGPASSWORD="$DB_PASSWORD" "$DB_CONTAINER" \
+if ! docker exec -e PGPASSWORD="$DB_PASSWORD" "$DB_CONTAINER" \
   pg_dump -h 127.0.0.1 -U "$DB_USER" -d "$DB_NAME" \
   -Fc --no-owner --no-privileges > "$TMP"; then
   die "pg_dump failed"
@@ -39,7 +39,7 @@ if ! docker exec -i "$DB_CONTAINER" pg_restore --list < "$TMP" >/dev/null 2>&1; 
   die "archive validation failed: pg_restore --list"
 fi
 query() {
-  docker exec -T -e PGPASSWORD="$DB_PASSWORD" "$DB_CONTAINER" \
+  docker exec  -e PGPASSWORD="$DB_PASSWORD" "$DB_CONTAINER" \
     psql -h 127.0.0.1 -U "$DB_USER" -d "$DB_NAME" \
     -v ON_ERROR_STOP=1 -tAc "$1"
 }

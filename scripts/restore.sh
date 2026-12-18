@@ -46,7 +46,7 @@ EXPECTED_HASH="${data_hash:?missing data_hash in meta}"
 
 query() {
   local db="$1" sql="$2"
-  docker exec -T -e PGPASSWORD="$DB_PASSWORD" "$DB_CONTAINER" \
+  docker exec -e PGPASSWORD="$DB_PASSWORD" "$DB_CONTAINER" \
     psql -h 127.0.0.1 -U "$DB_USER" -d "$db" \
     -v ON_ERROR_STOP=1 -tAc "$sql"
 }
@@ -56,7 +56,7 @@ CLEANUP_DB=1
 
 cleanup() {
   if [[ "$CLEANUP_DB" == "1" ]]; then
-    docker exec -T -e PGPASSWORD="$DB_PASSWORD" "$DB_CONTAINER" \
+    docker exec -e PGPASSWORD="$DB_PASSWORD" "$DB_CONTAINER" \
       psql -h 127.0.0.1 -U "$DB_USER" -d postgres -v ON_ERROR_STOP=1 \
       -c "DROP DATABASE IF EXISTS \"$VERIFY_DB\" WITH (FORCE);" \
       >/dev/null 2>&1 || true
@@ -65,7 +65,7 @@ cleanup() {
 trap cleanup EXIT
 
 log "creating verification database $VERIFY_DB"
-docker exec -T -e PGPASSWORD="$DB_PASSWORD" "$DB_CONTAINER" \
+docker exec -e PGPASSWORD="$DB_PASSWORD" "$DB_CONTAINER" \
   psql -h 127.0.0.1 -U "$DB_USER" -d postgres -v ON_ERROR_STOP=1 \
   -c "CREATE DATABASE \"$VERIFY_DB\" OWNER \"$DB_USER\";" >/dev/null \
   || die "cannot create verification database"
