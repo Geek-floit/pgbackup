@@ -1,0 +1,103 @@
+---
+- name: Deploy PostgreSQL backup automation
+  hosts: dbhosts
+  become: true
+  vars:
+    project_dir: /opt/pgbackup
+    backup_dir: /var/backups/pgbackup
+
+  tasks:
+    - name: Create application directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0750"
+      loop:
+        - "{{ project_dir }}"
+        - "{{ project_dir }}/scripts"
+        - "{{ project_dir }}/config"
+        - "{{ project_dir }}/systemd"
+        - "{{ backup_dir }}"
+
+    - name: Copy compose, config and scripts
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../{{ item }}"
+        dest: "{{ project_dir }}/{{ item }}"
+        owner: root
+        group: root
+        mode: "0640"
+      loop:
+        - docker-compose.yml
+        - config/config.env
+        - scripts/backup.sh
+        - scripts/restore.sh
+      notify: restart backup timer
+
+    - name: Copy SQL init file
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../init.sql"
+        dest: "{{ project_dir }}/init.sql"
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Make automation scripts executable
+      ansible.builtin.file:
+        path: "{{ project_dir }}/{{ item }}"
+        owner: root
+        group: root
+        mode: "0750"
+      loop:
+        - scripts/backup.sh
+        - scripts/restore.sh
+
+    - name: Install systemd units
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../systemd/{{ item }}"
+        dest: "/etc/systemd/system/{{ item }}"
+        owner: root
+        group: root
+        mode: "0644"
+      loop:
+        - pgbackup.service
+        - pgbackup.timer
+      notify: reload systemd
+
+    - name: Start PostgreSQL container
+      ansible.builtin.command:
+        cmd: docker compose up -d
+        chdir: "{{ project_dir }}"
+      register: compose_up
+      changed_when: >-
+        'Started' in compose_up.stdout or
+        'Created' in compose_up.stdout or
+        'Recreated' in compose_up.stdout
+
+    - name: Wait until PostgreSQL is ready
+      ansible.builtin.command:
+        cmd: docker exec pgbackup-db pg_isready -U appuser -d appdb
+      register: pg_ready
+      retries: 30
+      delay: 2
+      until: pg_ready.rc == 0
+      changed_when: false
+
+    - name: Enable and start backup timer
+      ansible.builtin.systemd:
+        name: pgbackup.timer
+        enabled: true
+        state: started
+        daemon_reload: true
+
+  handlers:
+    - name: reload systemd
+      ansible.builtin.systemd:
+        daemon_reload: true
+
+    - name: restart backup timer
+      ansible.builtin.systemd:
+        name: pgbackup.timer
+        state: restarted
+        daemon_reload: true
