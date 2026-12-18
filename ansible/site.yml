@@ -12,7 +12,7 @@
         path: "{{ item }}"
         state: directory
         owner: root
-        group: root
+        group: docker
         mode: "0750"
       loop:
         - "{{ project_dir }}"
@@ -33,7 +33,7 @@
         src: "{{ playbook_dir }}/../{{ item }}"
         dest: "{{ project_dir }}/{{ item }}"
         owner: root
-        group: root
+        group: docker
         mode: "0640"
       loop:
         - docker-compose.yml
@@ -47,14 +47,14 @@
         src: "{{ playbook_dir }}/../init.sql"
         dest: "{{ project_dir }}/init.sql"
         owner: root
-        group: root
+        group: docker
         mode: "0644"
 
     - name: Make automation scripts executable
       ansible.builtin.file:
         path: "{{ project_dir }}/{{ item }}"
         owner: root
-        group: root
+        group: docker
         mode: "0750"
       loop:
         - scripts/backup.sh
