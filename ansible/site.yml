@@ -67,13 +67,15 @@
 
     - name: Start PostgreSQL container
       ansible.builtin.command:
-        cmd: docker compose up -d
+        cmd: docker compose up -d  --wait
         chdir: "{{ project_dir }}"
       register: compose_up
       changed_when: >-
         'Started' in compose_up.stdout or
         'Created' in compose_up.stdout or
         'Recreated' in compose_up.stdout
+      async: 120
+      poll: 5
 
     - name: Wait until PostgreSQL is ready
       ansible.builtin.command:
