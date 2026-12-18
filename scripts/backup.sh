@@ -20,7 +20,7 @@ TS="$(date -u +%Y%m%dT%H%M%S)"
 BASE="appdb_${TS}_$$"
 DUMP="$BACKUP_DIR/${BASE}.dump"
 META="$BACKUP_DIR/${BASE}.meta"
-SHA="$BACKUP_DIR/${BASE}.sha256"
+SHA="${DUMP}.sha256"
 
 TMP="$(mktemp "${DUMP}.tmp.XXXXXX")"
 cleanup() { rm -f "$TMP"; }
@@ -83,7 +83,7 @@ if (( ${#DUMPS[@]} > KEEP )); then
   for OLD in "${DUMPS[@]:KEEP}"; do
     if [ "$(find "$OLD" -maxdepth 0 -mtime +"${RETENTION_DAYS:-7}" -print -quit)" = "$OLD" ]; then
       log "retention: remove $OLD"
-      rm -f "$OLD" "${OLD%.dump}.sha256" "${OLD%.dump}.meta"
+      rm -f "$OLD" "${OLD}.sha256" "${OLD%.dump}.meta"
     fi
   done
 fi
