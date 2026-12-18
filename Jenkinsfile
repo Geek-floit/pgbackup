@@ -99,7 +99,7 @@ pipeline {
                             echo "Verifying archive: $DUMP"
                             (cd "$BACKUP_DIR" && sha256sum -c "$(basename "$DUMP").sha256")
                             sudo docker exec -i pgbackup-db pg_restore --list < "$DUMP" >/dev/null
-                            cat "${DUMP%.dump}.meta"
+                            sudo cat "${DUMP%.dump}.meta"
                             echo "Archive verified OK"
                         '''
                     } else {
@@ -116,7 +116,7 @@ pipeline {
                     ls -1t "$BACKUP_DIR"/appdb_*.dump 2>/dev/null | head -n 10 || true
                     echo "=== Latest meta ==="
                     LATEST="$(ls -1t "$BACKUP_DIR"/appdb_*.meta 2>/dev/null | head -n1 || true)"
-                    [ -n "$LATEST" ] && cat "$LATEST" || echo "no meta yet"
+                    [ -n "$LATEST" ] && sudo cat "$LATEST" || echo "no meta yet"
                 '''
             }
         }
